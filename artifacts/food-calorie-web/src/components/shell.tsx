@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { Camera, NotebookPen } from "lucide-react";
+import { Camera, ChefHat, NotebookPen } from "lucide-react";
 import { InstallPrompt } from "./install-prompt";
 
 export function Shell({ children }: { children: ReactNode }) {
   const [loc] = useLocation();
-  const tabs = [{ href: "/", label: "Today", Icon: Camera }, { href: "/log", label: "Journal", Icon: NotebookPen }];
+  const tabs = [{ href: "/", label: "Today", Icon: Camera }, { href: "/cook", label: "Cook", Icon: ChefHat }, { href: "/log", label: "Journal", Icon: NotebookPen }];
   return (
     <div className="min-h-[100dvh] w-full">
       <header className="mx-auto flex max-w-xl items-center gap-3 px-5 pt-[max(env(safe-area-inset-top),1.25rem)] pb-2">
@@ -23,7 +23,7 @@ export function Shell({ children }: { children: ReactNode }) {
             const active = loc === href;
             return (
               <Link key={href} href={href} data-testid={"link-nav-" + label.toLowerCase()}
-                className={"flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition-all duration-300 " + (active ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>
+                className={"flex items-center gap-2 rounded-full px-4 sm:px-5 py-2.5 text-sm font-medium transition-all duration-300 " + (active ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>
                 <Icon className="h-4 w-4" />{label}
               </Link>
             );

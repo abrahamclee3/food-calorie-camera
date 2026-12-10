@@ -6,6 +6,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import Today from '@/pages/today';
 import Log from '@/pages/log';
+import Cook from '@/pages/cook';
 import { Shell } from '@/components/shell';
 import { Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 
@@ -17,6 +18,7 @@ function Router() {
       <RoutedErrorBoundary>
         <Switch>
           <Route path="/" component={Today} />
+          <Route path="/cook" component={Cook} />
           <Route path="/log" component={Log} />
           <Route component={NotFound} />
         </Switch>

@@ -66,3 +66,70 @@ export interface MealAnalysis {
   note: string;
 }
 
+export interface GenerateRecipeRequest {
+  /**
+     * Ingredients the user currently has available.
+     * @minItems 1
+     * @maxItems 30
+     * @items.minLength 1
+     * @items.maxLength 80
+     */
+  ingredients: string[];
+  /**
+     * Cooking methods or appliances available (e.g. Stovetop, Oven, Air Fryer, Microwave, No-Cook).
+     * @minItems 1
+     * @maxItems 10
+     * @items.minLength 1
+     * @items.maxLength 50
+     */
+  cookingMethods: string[];
+  /**
+     * Maximum total time in minutes the user can spend.
+     * @minimum 5
+     * @maximum 180
+     */
+  maxMinutes: number;
+  /**
+     * Desired number of servings (defaults to 2).
+     * @minimum 1
+     * @maximum 8
+     */
+  servings?: number;
+}
+
+export interface RecipeIngredient {
+  item: string;
+  amount: string;
+  pantryStaple: boolean;
+}
+
+export interface RecipeStep {
+  /** @minimum 1 */
+  stepNumber: number;
+  instruction: string;
+  /** @minimum 0 */
+  durationMinutes?: number;
+}
+
+export interface GeneratedRecipe {
+  title: string;
+  summary: string;
+  /** @minimum 0 */
+  prepMinutes: number;
+  /** @minimum 0 */
+  cookMinutes: number;
+  /** @minimum 1 */
+  totalMinutes: number;
+  /** @minimum 1 */
+  servings: number;
+  /**
+     * @minimum 0
+     * @maximum 5000
+     */
+  estimatedCaloriesPerServing: number;
+  methodsUsed: string[];
+  ingredients: RecipeIngredient[];
+  steps: RecipeStep[];
+  tip: string;
+}
+

@@ -8,8 +8,12 @@
 
 export * from './analyzeNutritionRequest';
 export * from './analyzeNutritionRequestMimeType';
+export * from './generatedRecipe';
+export * from './generateRecipeRequest';
 export * from './healthStatus';
 export * from './mealAnalysis';
 export * from './mealAnalysisCalorieRange';
 export * from './mealAnalysisConfidence';
 export * from './mealAnalysisFoodsItem';
+export * from './recipeIngredient';
+export * from './recipeStep';

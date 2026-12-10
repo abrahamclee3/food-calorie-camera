@@ -59,3 +59,74 @@ export const AnalyzeNutritionResponse = zod.object({
 })
 
 
+/**
+ * Returns a complete, easy-to-follow recipe tailored to the user's ingredients, available cooking equipment/methods, and time budget.
+ * @summary Generate a simple recipe from available ingredients, cooking methods, and time
+ */
+export const generateRecipeBodyIngredientsItemMin = 1;
+export const generateRecipeBodyIngredientsItemMax = 80;
+
+export const generateRecipeBodyIngredientsMin = 1;
+export const generateRecipeBodyIngredientsMax = 30;
+
+export const generateRecipeBodyCookingMethodsItemMin = 1;
+export const generateRecipeBodyCookingMethodsItemMax = 50;
+
+export const generateRecipeBodyCookingMethodsMin = 1;
+export const generateRecipeBodyCookingMethodsMax = 10;
+
+export const generateRecipeBodyMaxMinutesMin = 5;
+export const generateRecipeBodyMaxMinutesMax = 180;
+
+export const generateRecipeBodyServingsMin = 1;
+export const generateRecipeBodyServingsMax = 8;
+
+
+
+export const GenerateRecipeBody = zod.object({
+  "ingredients": zod.array(zod.string().min(generateRecipeBodyIngredientsItemMin).max(generateRecipeBodyIngredientsItemMax)).min(generateRecipeBodyIngredientsMin).max(generateRecipeBodyIngredientsMax).describe('Ingredients the user currently has available.'),
+  "cookingMethods": zod.array(zod.string().min(generateRecipeBodyCookingMethodsItemMin).max(generateRecipeBodyCookingMethodsItemMax)).min(generateRecipeBodyCookingMethodsMin).max(generateRecipeBodyCookingMethodsMax).describe('Cooking methods or appliances available (e.g. Stovetop, Oven, Air Fryer, Microwave, No-Cook).'),
+  "maxMinutes": zod.int().min(generateRecipeBodyMaxMinutesMin).max(generateRecipeBodyMaxMinutesMax).describe('Maximum total time in minutes the user can spend.'),
+  "servings": zod.int().min(generateRecipeBodyServingsMin).max(generateRecipeBodyServingsMax).optional().describe('Desired number of servings (defaults to 2).')
+})
+
+export const generateRecipeResponsePrepMinutesMin = 0;
+
+export const generateRecipeResponseCookMinutesMin = 0;
+
+export const generateRecipeResponseTotalMinutesMin = 1;
+
+export const generateRecipeResponseServingsMin = 1;
+
+export const generateRecipeResponseEstimatedCaloriesPerServingMin = 0;
+export const generateRecipeResponseEstimatedCaloriesPerServingMax = 5000;
+
+export const generateRecipeResponseStepsItemStepNumberMin = 1;
+
+export const generateRecipeResponseStepsItemDurationMinutesMin = 0;
+
+
+
+export const GenerateRecipeResponse = zod.object({
+  "title": zod.string(),
+  "summary": zod.string(),
+  "prepMinutes": zod.int().min(generateRecipeResponsePrepMinutesMin),
+  "cookMinutes": zod.int().min(generateRecipeResponseCookMinutesMin),
+  "totalMinutes": zod.int().min(generateRecipeResponseTotalMinutesMin),
+  "servings": zod.int().min(generateRecipeResponseServingsMin),
+  "estimatedCaloriesPerServing": zod.int().min(generateRecipeResponseEstimatedCaloriesPerServingMin).max(generateRecipeResponseEstimatedCaloriesPerServingMax),
+  "methodsUsed": zod.array(zod.string()),
+  "ingredients": zod.array(zod.object({
+  "item": zod.string(),
+  "amount": zod.string(),
+  "pantryStaple": zod.boolean()
+})),
+  "steps": zod.array(zod.object({
+  "stepNumber": zod.int().min(generateRecipeResponseStepsItemStepNumberMin),
+  "instruction": zod.string(),
+  "durationMinutes": zod.int().min(generateRecipeResponseStepsItemDurationMinutesMin).optional()
+})),
+  "tip": zod.string()
+})
+
+
