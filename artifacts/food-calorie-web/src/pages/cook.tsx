@@ -189,12 +189,9 @@ export default function Cook() {
           </div>
 
           {r.tip && (
-            <div className="mx-5 mb-5 flex items-center gap-3 rounded-2xl bg-secondary/60 p-4">
-              <div className="min-w-0 flex-1">
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-secondary-foreground">Kitchen tip</p>
-                <p className="mt-1 font-serif text-sm italic leading-relaxed" data-testid="text-recipe-tip">{r.tip}</p>
-              </div>
-              <CatSticker variant="peeking" className="h-14 w-14 shrink-0" />
+            <div className="mx-5 mb-5 rounded-2xl bg-secondary/60 p-4">
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-secondary-foreground">Kitchen tip</p>
+              <p className="mt-1 font-serif text-sm italic leading-relaxed" data-testid="text-recipe-tip">{r.tip}</p>
             </div>
           )}
 

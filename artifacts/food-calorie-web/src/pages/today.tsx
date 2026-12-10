@@ -158,8 +158,11 @@ export default function Today() {
       )}
 
       <section className="rise" style={{ animationDelay: ".16s" }}>
-        <div className="mb-3 flex items-baseline justify-between">
-          <h3 className="font-serif text-xl">Today's page</h3>
+        <div className="mb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <h3 className="font-serif text-xl">Today's page</h3>
+            <CatSticker variant="black" className="h-11 w-11 -my-2" />
+          </div>
           <Link href="/log" data-testid="link-full-log" className="flex items-center gap-1 text-xs font-medium text-primary">Whole journal<ArrowRight className="h-3.5 w-3.5" /></Link>
         </div>
         {todays.length === 0 ? (
