@@ -1,0 +1,113 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: nutrition
+    description: Food photo analysis
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /nutrition/analyze:
+    post:
+      operationId: analyzeNutrition
+      tags: [nutrition]
+      summary: Estimate nutrition from a food photo
+      description: Returns an approximate calorie estimate and visible food breakdown.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeNutritionRequest"
+      responses:
+        "200":
+          description: Approximate meal analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MealAnalysis"
+        "400":
+          description: Invalid image request
+        "429":
+          description: Analysis rate limit reached
+        "502":
+          description: Image analysis failed
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    AnalyzeNutritionRequest:
+      type: object
+      properties:
+        imageBase64:
+          type: string
+          minLength: 1
+          description: Base64-encoded image bytes without a data URL prefix.
+        mimeType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+      required: [imageBase64, mimeType]
+    MealAnalysis:
+      type: object
+      properties:
+        mealName:
+          type: string
+        calories:
+          type: integer
+          minimum: 0
+          maximum: 5000
+        calorieRange:
+          type: object
+          properties:
+            low:
+              type: integer
+              minimum: 0
+            high:
+              type: integer
+              maximum: 5000
+          required: [low, high]
+        confidence:
+          type: string
+          enum: [low, medium, high]
+        portion:
+          type: string
+        foods:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              calories:
+                type: integer
+                minimum: 0
+                maximum: 5000
+            required: [name, calories]
+        note:
+          type: string
+      required: [mealName, calories, calorieRange, confidence, portion, foods, note]
+
