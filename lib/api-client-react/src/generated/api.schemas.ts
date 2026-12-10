@@ -27,6 +27,15 @@ export interface AnalyzeNutritionRequest {
   mimeType: AnalyzeNutritionRequestMimeType;
 }
 
+export interface AnalyzeNutritionTextRequest {
+  /**
+     * Plain-text description of the meal eaten.
+     * @minLength 1
+     * @maxLength 500
+     */
+  description: string;
+}
+
 export type MealAnalysisCalorieRange = {
   /** @minimum 0 */
   low: number;

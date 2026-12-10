@@ -26,6 +26,7 @@ import type {
 
 import type {
   AnalyzeNutritionRequest,
+  AnalyzeNutritionTextRequest,
   GenerateRecipeRequest,
   GeneratedRecipe,
   HealthStatus,
@@ -267,6 +268,82 @@ export const useAnalyzeNutrition = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getAnalyzeNutritionMutationOptions(options), queryClient);
+    }
+
+export const getAnalyzeNutritionTextUrl = () => {
+
+
+
+
+  return `/api/nutrition/analyze-text`
+}
+
+/**
+ * Returns an approximate calorie estimate and item breakdown from plain-text meal notes.
+ * @summary Estimate nutrition from a written meal description
+ */
+export const analyzeNutritionText = async (analyzeNutritionTextRequest: AnalyzeNutritionTextRequest, options?: Parameters<typeof customFetch>[1]): Promise<MealAnalysis> => {
+
+  return customFetch<MealAnalysis>(getAnalyzeNutritionTextUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(analyzeNutritionTextRequest)
+  }
+);}
+
+
+
+
+
+export const getAnalyzeNutritionTextMutationKey = () => ['analyzeNutritionText'] as const;
+
+export const getAnalyzeNutritionTextMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeNutritionText>>, TError,AnalyzeNutritionTextMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof analyzeNutritionText>>, TError,AnalyzeNutritionTextMutationVariables, TContext> => {
+
+const mutationKey = getAnalyzeNutritionTextMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof analyzeNutritionText>>, AnalyzeNutritionTextMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  analyzeNutritionText(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AnalyzeNutritionTextMutationResult = NonNullable<Awaited<ReturnType<typeof analyzeNutritionText>>>
+    export type AnalyzeNutritionTextMutationBody = BodyType<AnalyzeNutritionTextRequest>
+    export type AnalyzeNutritionTextMutationError = ErrorType<void>
+    export type AnalyzeNutritionTextMutationVariables = {data: BodyType<AnalyzeNutritionTextRequest>}
+
+    /**
+ * Returns an approximate calorie estimate and item breakdown from plain-text meal notes.
+ * @summary Estimate nutrition from a written meal description
+ */
+export const useAnalyzeNutritionText = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeNutritionText>>, TError,AnalyzeNutritionTextMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof analyzeNutritionText>>,
+        TError,
+        AnalyzeNutritionTextMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAnalyzeNutritionTextMutationOptions(options), queryClient);
     }
 
 export const getGenerateRecipeUrl = () => {

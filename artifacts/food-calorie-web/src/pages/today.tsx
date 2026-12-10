@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import { format } from "date-fns";
 import { Link } from "wouter";
-import { Camera, Check, ImagePlus, RotateCcw, X, ArrowRight } from "lucide-react";
-import { useAnalyzeNutrition } from "@workspace/api-client-react";
+import { Camera, Check, ImagePlus, PenLine, RotateCcw, Sparkles, X, ArrowRight } from "lucide-react";
+import { useAnalyzeNutrition, useAnalyzeNutritionText } from "@workspace/api-client-react";
 import type { MealAnalysis } from "@workspace/api-client-react";
 import { useMeals, groupByDay, kcal } from "@/lib/meals";
 import { prepareImage } from "@/lib/image";
@@ -18,18 +18,24 @@ export default function Today() {
   const { meals, addMeal, removeMeal } = useMeals();
   const { toast } = useToast();
   const analyze = useAnalyzeNutrition();
+  const analyzeText = useAnalyzeNutritionText();
   const camRef = useRef<HTMLInputElement>(null);
   const libRef = useRef<HTMLInputElement>(null);
   const [img, setImg] = useState<Prepared | null>(null);
+  const [writing, setWriting] = useState(false);
+  const [noteText, setNoteText] = useState("");
+  const [manualKcal, setManualKcal] = useState("");
+  const [submittedText, setSubmittedText] = useState<string | null>(null);
   const [result, setResult] = useState<MealAnalysis | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const todayGroup = groupByDay(meals).find(g => g.label === "Today");
   const todays = todayGroup?.items ?? [];
   const total = todayGroup?.total ?? 0;
+  const isPending = analyze.isPending || analyzeText.isPending;
 
   async function run(p: Prepared) {
-    setError(null); setResult(null);
+    setError(null); setResult(null); setSubmittedText(null);
     try {
       const r = await analyze.mutateAsync({ data: { imageBase64: p.imageBase64, mimeType: p.mimeType } });
       setResult(r);
@@ -38,19 +44,64 @@ export default function Today() {
       setError(msg && msg.length < 160 ? msg : "We couldn't read that plate just now.");
     }
   }
+  async function runText(description: string) {
+    setError(null); setResult(null); setImg(null); setSubmittedText(description); setWriting(false);
+    try {
+      const r = await analyzeText.mutateAsync({ data: { description } });
+      setResult(r);
+    } catch (e) {
+      const msg = (e as { message?: string })?.message;
+      setError(msg && msg.length < 160 ? msg : "We couldn't estimate that meal just now.");
+    }
+  }
+  function submitManual() {
+    const desc = noteText.trim();
+    if (!desc) return;
+    const rawCal = manualKcal.trim();
+    if (rawCal) {
+      const parsed = Math.round(Number(rawCal));
+      if (!Number.isFinite(parsed) || parsed < 0 || parsed > 5000) {
+        setError("Enter a calorie number between 0 and 5,000, or leave it blank to estimate.");
+        return;
+      }
+      const entry: MealAnalysis = {
+        mealName: desc.length > 64 ? desc.slice(0, 61) + "..." : desc,
+        calories: parsed,
+        calorieRange: { low: parsed, high: parsed },
+        confidence: "high",
+        portion: "Written entry",
+        foods: [{ name: desc, calories: parsed }],
+        note: "Logged manually.",
+      };
+      addMeal(entry);
+      toast({ title: "Written in today's page", description: entry.mealName + " - " + kcal(entry.calories) + " kcal" });
+      reset();
+      return;
+    }
+    runText(desc);
+  }
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]; e.target.value = "";
     if (!f) return;
+    setWriting(false);
     try { const p = await prepareImage(f); setImg(p); run(p); }
     catch (err) { setImg(null); setError((err as Error).message || "Couldn't open that photo."); }
   }
-  function reset() { setImg(null); setResult(null); setError(null); analyze.reset(); }
+  function reset() {
+    setImg(null); setWriting(false); setNoteText(""); setManualKcal("");
+    setSubmittedText(null); setResult(null); setError(null);
+    analyze.reset(); analyzeText.reset();
+  }
   function save() {
     if (!result) return;
     addMeal(result);
     toast({ title: "Written in today's page", description: result.mealName + " - " + kcal(result.calories) + " kcal" });
     reset();
   }
+
+  const parsedManualKcal = manualKcal.trim() ? Number(manualKcal.trim()) : NaN;
+  const hasDirectKcal = manualKcal.trim() !== "" && Number.isFinite(parsedManualKcal) && parsedManualKcal >= 0;
+  const showReview = Boolean(img || submittedText || result || error);
 
   return (
     <div className="space-y-8 pt-4">
@@ -71,7 +122,7 @@ export default function Today() {
         </div>
       </section>
 
-      {!img && !error && (
+      {!showReview && !writing && (
         <section className="rise grid grid-cols-5 gap-3" style={{ animationDelay: ".08s" }}>
           <button data-testid="button-take-photo" onClick={() => camRef.current?.click()}
             className="group col-span-3 flex aspect-square flex-col justify-between rounded-[2rem] bg-primary p-5 text-left text-primary-foreground plate-shadow transition-transform duration-200 active:scale-[0.97]">
@@ -83,18 +134,82 @@ export default function Today() {
             <ImagePlus className="h-6 w-6" />
             <span className="font-serif text-xl leading-tight">Choose from library</span>
           </button>
+          <button data-testid="button-write-meal" onClick={() => { setError(null); setWriting(true); }}
+            className="col-span-5 flex items-center justify-between gap-3 rounded-2xl border border-card-border bg-card px-5 py-4 text-left plate-shadow transition-transform duration-200 active:scale-[0.98]">
+            <span className="flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-foreground"><PenLine className="h-4 w-4" /></span>
+              <span>
+                <span className="block font-serif text-lg leading-tight">Write down a meal</span>
+                <span className="text-xs text-muted-foreground">type what you ate to estimate or log calories</span>
+              </span>
+            </span>
+            <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+          </button>
           <p className="col-span-5 text-xs leading-relaxed text-muted-foreground">
             Estimates are approximate, not medical or nutrition advice. Photos are analyzed, then let go - only the numbers are kept, on this device.
           </p>
         </section>
       )}
 
-      {(img || error) && (
+      {writing && !showReview && (
+        <section className="rise rounded-[2rem] border border-card-border bg-card p-5 plate-shadow space-y-4" data-testid="panel-write-meal">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Manual entry</p>
+              <h2 className="mt-0.5 font-serif text-2xl leading-tight">Write down what you ate</h2>
+            </div>
+            <button data-testid="button-close-write" onClick={reset} aria-label="Close" className="rounded-full bg-muted p-2"><X className="h-4 w-4" /></button>
+          </div>
+          <div className="ruled rounded-2xl border border-card-border bg-background/60 p-3">
+            <textarea
+              data-testid="input-manual-meal"
+              rows={3}
+              maxLength={500}
+              value={noteText}
+              onChange={e => setNoteText(e.target.value)}
+              placeholder="2 scrambled eggs, buttered sourdough toast, and an iced oat latte"
+              autoFocus
+              className="w-full resize-none bg-transparent font-serif text-lg italic leading-relaxed outline-none placeholder:text-muted-foreground/60"
+            />
+          </div>
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-card-border bg-background/40 px-4 py-2.5">
+            <label htmlFor="manual-kcal" className="text-xs text-muted-foreground">Know the exact calories? <span className="font-mono text-[10px] uppercase">(optional)</span></label>
+            <div className="flex items-center gap-1.5">
+              <input
+                id="manual-kcal"
+                data-testid="input-manual-calories"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={5000}
+                value={manualKcal}
+                onChange={e => setManualKcal(e.target.value)}
+                placeholder="Auto"
+                className="w-20 rounded-xl border border-border bg-card px-2.5 py-1.5 text-right font-mono text-sm tabular-nums outline-none focus:border-primary"
+              />
+              <span className="font-mono text-[11px] text-muted-foreground">kcal</span>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <button
+              data-testid="button-submit-manual"
+              onClick={submitManual}
+              disabled={!noteText.trim()}
+              className="flex flex-1 items-center justify-center gap-2 rounded-full bg-primary py-3.5 text-sm font-semibold text-primary-foreground plate-shadow transition-all active:scale-[0.97] disabled:opacity-40"
+            >
+              {hasDirectKcal ? <><Check className="h-4 w-4" />Save to today</> : <><Sparkles className="h-4 w-4" />Estimate calories</>}
+            </button>
+            <button data-testid="button-cancel-write" onClick={reset} className="rounded-full border border-border px-5 text-sm">Cancel</button>
+          </div>
+        </section>
+      )}
+
+      {showReview && (
         <section className="rise overflow-hidden rounded-[2rem] border border-card-border bg-card plate-shadow" data-testid="panel-review">
           {img && (
             <div className="relative aspect-[4/3] bg-muted">
               <img src={img.previewUrl} alt="Your meal" className="h-full w-full object-cover" data-testid="img-preview" />
-              {analyze.isPending && (
+              {isPending && (
                 <div className="absolute inset-0 overflow-hidden bg-foreground/20">
                   <div className="scanline h-[10%] w-full bg-gradient-to-b from-transparent via-[hsl(44_70%_96%/0.55)] to-transparent" />
                 </div>
@@ -102,28 +217,38 @@ export default function Today() {
               <button data-testid="button-discard" onClick={reset} aria-label="Discard" className="absolute right-3 top-3 rounded-full bg-card/90 p-2 backdrop-blur"><X className="h-4 w-4" /></button>
             </div>
           )}
+          {!img && submittedText && (
+            <div className="flex items-start justify-between gap-3 border-b border-dashed border-border bg-muted/40 px-5 py-4">
+              <div className="min-w-0">
+                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Your note</p>
+                <p className="mt-1 font-serif text-base italic leading-snug" data-testid="text-submitted-note">"{submittedText}"</p>
+              </div>
+              <button data-testid="button-discard" onClick={reset} aria-label="Discard" className="shrink-0 rounded-full bg-card/90 p-2"><X className="h-4 w-4" /></button>
+            </div>
+          )}
           <div className="p-5">
-            {analyze.isPending && (
+            {isPending && (
               <div className="space-y-3" data-testid="status-analyzing">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="flex items-center gap-2 font-serif text-lg italic"><span className="breathe h-2 w-2 rounded-full bg-primary" />Looking closely at your plate...</p>
+                  <p className="flex items-center gap-2 font-serif text-lg italic"><span className="breathe h-2 w-2 rounded-full bg-primary" />{submittedText ? "Estimating from your note..." : "Looking closely at your plate..."}</p>
                   <CatSticker variant="peeking" className="h-12 w-12 shrink-0" />
                 </div>
                 <div className="shimmer h-14 w-40 rounded-xl" />
                 <div className="shimmer h-3 w-full rounded" /><div className="shimmer h-3 w-4/5 rounded" /><div className="shimmer h-3 w-3/5 rounded" />
               </div>
             )}
-            {error && !analyze.isPending && (
+            {error && !isPending && (
               <div className="space-y-4" data-testid="status-error">
                 <p className="font-serif text-xl">The page smudged.</p>
                 <p className="text-sm text-muted-foreground">{error}</p>
                 <div className="flex gap-2">
                   {img && <button data-testid="button-retry" onClick={() => run(img)} className="flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground active:scale-95 transition-transform"><RotateCcw className="h-4 w-4" />Try again</button>}
-                  <button data-testid="button-new-photo" onClick={reset} className="rounded-full border border-border px-5 py-2.5 text-sm">Pick another photo</button>
+                  {!img && submittedText && <button data-testid="button-retry" onClick={() => runText(submittedText)} className="flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground active:scale-95 transition-transform"><RotateCcw className="h-4 w-4" />Try again</button>}
+                  <button data-testid="button-new-photo" onClick={() => { if (submittedText) { setError(null); setSubmittedText(null); setWriting(true); } else { reset(); } }} className="rounded-full border border-border px-5 py-2.5 text-sm">{submittedText ? "Edit note" : "Pick another photo"}</button>
                 </div>
               </div>
             )}
-            {result && !analyze.isPending && (
+            {result && !isPending && (
               <div className="space-y-5 rise" data-testid="panel-result">
                 <div>
                   <div className="flex items-start justify-between gap-3">
@@ -142,15 +267,15 @@ export default function Today() {
                   </div>
                 </div>
                 <div>
-                  <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">On the plate</p>
+                  <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{submittedText ? "In this meal" : "On the plate"}</p>
                   <FoodList foods={result.foods} total={result.calories} />
                 </div>
                 {result.note && <p className="border-l-2 border-accent pl-3 font-serif text-sm italic text-muted-foreground" data-testid="text-note">{result.note}</p>}
                 <div className="flex gap-2">
                   <button data-testid="button-save-meal" onClick={save} className="flex flex-1 items-center justify-center gap-2 rounded-full bg-foreground py-3.5 text-sm font-semibold text-background active:scale-[0.97] transition-transform"><Check className="h-4 w-4" />Save to today</button>
-                  <button data-testid="button-retake" onClick={reset} className="rounded-full border border-border px-5 text-sm">Retake</button>
+                  <button data-testid="button-retake" onClick={() => { if (submittedText) { setResult(null); setSubmittedText(null); setWriting(true); } else { reset(); } }} className="rounded-full border border-border px-5 text-sm">{submittedText ? "Edit" : "Retake"}</button>
                 </div>
-                <p className="text-[11px] text-muted-foreground">An approximate estimate, not medical or nutrition advice. Your photo is not saved.</p>
+                <p className="text-[11px] text-muted-foreground">An approximate estimate, not medical or nutrition advice.{img ? " Your photo is not saved." : ""}</p>
               </div>
             )}
           </div>

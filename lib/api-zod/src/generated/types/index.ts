@@ -8,6 +8,7 @@
 
 export * from './analyzeNutritionRequest';
 export * from './analyzeNutritionRequestMimeType';
+export * from './analyzeNutritionTextRequest';
 export * from './generatedRecipe';
 export * from './generateRecipeRequest';
 export * from './healthStatus';

@@ -60,6 +60,48 @@ export const AnalyzeNutritionResponse = zod.object({
 
 
 /**
+ * Returns an approximate calorie estimate and item breakdown from plain-text meal notes.
+ * @summary Estimate nutrition from a written meal description
+ */
+export const analyzeNutritionTextBodyDescriptionMin = 1;
+export const analyzeNutritionTextBodyDescriptionMax = 500;
+
+
+
+export const AnalyzeNutritionTextBody = zod.object({
+  "description": zod.string().min(analyzeNutritionTextBodyDescriptionMin).max(analyzeNutritionTextBodyDescriptionMax).describe('Plain-text description of the meal eaten.')
+})
+
+export const analyzeNutritionTextResponseCaloriesMin = 0;
+export const analyzeNutritionTextResponseCaloriesMax = 5000;
+
+export const analyzeNutritionTextResponseCalorieRangeLowMin = 0;
+
+export const analyzeNutritionTextResponseCalorieRangeHighMax = 5000;
+
+export const analyzeNutritionTextResponseFoodsItemCaloriesMin = 0;
+export const analyzeNutritionTextResponseFoodsItemCaloriesMax = 5000;
+
+
+
+export const AnalyzeNutritionTextResponse = zod.object({
+  "mealName": zod.string(),
+  "calories": zod.int().min(analyzeNutritionTextResponseCaloriesMin).max(analyzeNutritionTextResponseCaloriesMax),
+  "calorieRange": zod.object({
+  "low": zod.int().min(analyzeNutritionTextResponseCalorieRangeLowMin),
+  "high": zod.int().max(analyzeNutritionTextResponseCalorieRangeHighMax)
+}),
+  "confidence": zod.enum(['low', 'medium', 'high']),
+  "portion": zod.string(),
+  "foods": zod.array(zod.object({
+  "name": zod.string(),
+  "calories": zod.int().min(analyzeNutritionTextResponseFoodsItemCaloriesMin).max(analyzeNutritionTextResponseFoodsItemCaloriesMax)
+})),
+  "note": zod.string()
+})
+
+
+/**
  * Returns a complete, easy-to-follow recipe tailored to the user's ingredients, available cooking equipment/methods, and time budget.
  * @summary Generate a simple recipe from available ingredients, cooking methods, and time
  */
