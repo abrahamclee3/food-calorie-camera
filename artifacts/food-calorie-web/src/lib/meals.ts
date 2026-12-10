@@ -6,7 +6,7 @@ export type MealEntry = MealAnalysis & { id: string; createdAt: string };
 const KEY = "food-calorie-camera:meals:v1";
 const EVT = "fcc-meals-changed";
 
-function isValidMeal(value: unknown): value is MealEntry {
+export function isValidMeal(value: unknown): value is MealEntry {
   if (!value || typeof value !== "object") return false;
   const m = value as Record<string, unknown>;
   return (
@@ -21,7 +21,7 @@ function isValidMeal(value: unknown): value is MealEntry {
   );
 }
 
-function read(): MealEntry[] {
+export function readMeals(): MealEntry[] {
   try {
     const raw = localStorage.getItem(KEY);
     const arr = raw ? JSON.parse(raw) : [];
@@ -33,10 +33,30 @@ function write(m: MealEntry[]) {
   window.dispatchEvent(new Event(EVT));
 }
 
+export function mergeMeals(incoming: MealEntry[]): { added: number; skipped: number } {
+  const existing = readMeals();
+  const seen = new Set(existing.map((m) => m.id));
+  const fresh: MealEntry[] = [];
+  let skipped = 0;
+  for (const item of incoming) {
+    if (seen.has(item.id)) {
+      skipped += 1;
+    } else {
+      seen.add(item.id);
+      fresh.push(item);
+    }
+  }
+  if (fresh.length > 0) {
+    const merged = [...fresh, ...existing].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    write(merged);
+  }
+  return { added: fresh.length, skipped };
+}
+
 export function useMeals() {
-  const [meals, setMeals] = useState<MealEntry[]>(() => read());
+  const [meals, setMeals] = useState<MealEntry[]>(() => readMeals());
   useEffect(() => {
-    const sync = () => setMeals(read());
+    const sync = () => setMeals(readMeals());
     window.addEventListener(EVT, sync);
     window.addEventListener("storage", sync);
     return () => { window.removeEventListener(EVT, sync); window.removeEventListener("storage", sync); };
@@ -44,10 +64,10 @@ export function useMeals() {
   const addMeal = useCallback((a: MealAnalysis) => {
     const id = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
     const entry: MealEntry = { ...a, id, createdAt: new Date().toISOString() };
-    write([entry, ...read()]);
+    write([entry, ...readMeals()]);
     return entry;
   }, []);
-  const removeMeal = useCallback((id: string) => write(read().filter((m) => m.id !== id)), []);
+  const removeMeal = useCallback((id: string) => write(readMeals().filter((m) => m.id !== id)), []);
   const sorted = [...meals].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return { meals: sorted, addMeal, removeMeal };
 }
