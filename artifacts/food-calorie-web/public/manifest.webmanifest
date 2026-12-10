@@ -1,0 +1,19 @@
+{
+  "name": "Food Calorie Camera",
+  "short_name": "Calorie Cam",
+  "description": "Photograph your meals for quick, approximate calorie estimates and a private on-device daily food journal.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F3E8",
+  "theme_color": "#68754A",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

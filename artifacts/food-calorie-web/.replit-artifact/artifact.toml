@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Food Calorie Camera"
+description = "An installable mobile-first PWA web app for photographing meals, getting approximate AI calorie estimates with visible food breakdowns, and keeping an on-device daily meal journal."
+version = "1.0.0"
+id = "artifacts/food-calorie-web"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22576
+
+[services.development]
+run = "pnpm --filter @workspace/food-calorie-web run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/food-calorie-web", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/food-calorie-web/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22576"
+BASE_PATH = "/"
