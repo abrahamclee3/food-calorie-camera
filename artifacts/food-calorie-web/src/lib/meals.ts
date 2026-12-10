@@ -6,11 +6,26 @@ export type MealEntry = MealAnalysis & { id: string; createdAt: string };
 const KEY = "food-calorie-camera:meals:v1";
 const EVT = "fcc-meals-changed";
 
+function isValidMeal(value: unknown): value is MealEntry {
+  if (!value || typeof value !== "object") return false;
+  const m = value as Record<string, unknown>;
+  return (
+    typeof m.id === "string" &&
+    typeof m.createdAt === "string" &&
+    !Number.isNaN(new Date(m.createdAt).getTime()) &&
+    typeof m.mealName === "string" &&
+    typeof m.calories === "number" &&
+    m.calorieRange != null &&
+    typeof m.calorieRange === "object" &&
+    Array.isArray(m.foods)
+  );
+}
+
 function read(): MealEntry[] {
   try {
     const raw = localStorage.getItem(KEY);
     const arr = raw ? JSON.parse(raw) : [];
-    return Array.isArray(arr) ? arr : [];
+    return Array.isArray(arr) ? arr.filter(isValidMeal) : [];
   } catch { return []; }
 }
 function write(m: MealEntry[]) {

@@ -1,0 +1,1 @@
+- [Vite React Query dedupe](vite-react-query-dedupe.md) — web artifacts importing `@workspace/api-client-react` must dedupe `@tanstack/react-query` in Vite or production builds crash with duplicate `QueryClientContext`.
