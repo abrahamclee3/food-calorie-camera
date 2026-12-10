@@ -14,11 +14,11 @@ export default function Log() {
           <h1 className="mt-1 font-serif text-5xl font-light tracking-tight">The journal</h1>
           <p className="mt-2 text-sm text-muted-foreground">{meals.length} {meals.length === 1 ? "plate" : "plates"} across {days.length} {days.length === 1 ? "day" : "days"}.</p>
         </div>
-        {days.length > 0 && <CatSticker variant="sleeping" className="h-20 w-20 shrink-0 -mb-1" />}
+        {days.length > 0 && <CatSticker variant="nap" className="h-20 w-20 shrink-0 -mb-1" />}
       </section>
       {days.length === 0 ? (
         <div className="ruled rise rounded-[2rem] border border-dashed border-border px-6 py-14 text-center" data-testid="empty-log">
-          <CatSticker variant="sleeping" className="mx-auto h-28 w-28" />
+          <CatSticker variant="nap" className="mx-auto h-28 w-28" />
           <p className="mt-4 font-serif text-2xl italic">Nothing written yet.</p>
           <p className="mx-auto mt-2 max-w-xs text-sm text-muted-foreground">Photograph a plate and save it - each day gathers here with its own total.</p>
           <Link href="/" data-testid="link-start" className="mt-6 inline-block rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground">Snap a meal</Link>

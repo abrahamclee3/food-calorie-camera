@@ -164,7 +164,7 @@ export default function Today() {
         </div>
         {todays.length === 0 ? (
           <div className="ruled rounded-2xl border border-dashed border-border px-6 py-8 text-center" data-testid="empty-today">
-            <CatSticker variant="sleeping" className="mx-auto mb-2 h-24 w-24" />
+            <CatSticker variant="nap" className="mx-auto mb-2 h-24 w-24" />
             <p className="font-serif text-lg italic">A blank page, still warm.</p>
             <p className="mt-1 text-sm text-muted-foreground">Your first plate of the day will be written here.</p>
           </div>

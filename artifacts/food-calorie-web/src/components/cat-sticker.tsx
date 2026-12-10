@@ -1,4 +1,4 @@
-export type CatVariant = "peeking" | "chef" | "eating" | "sleeping" | "black";
+export type CatVariant = "peeking" | "chef" | "eating" | "sleeping" | "black" | "nap";
 
 const BASE = import.meta.env.BASE_URL;
 
