@@ -32,10 +32,7 @@ export default function Log() {
           <div className="space-y-3">{d.items.map(m => <MealCard key={m.id} meal={m} onDelete={removeMeal} />)}</div>
         </section>
       ))}
-      <div className="flex flex-col items-center gap-2 pt-2">
-        {days.length > 0 && <CatSticker variant="eating" className="h-14 w-14 opacity-90" />}
-        <p className="text-center text-[11px] text-muted-foreground">All figures are approximate estimates, not medical or nutrition advice.</p>
-      </div>
+      <p className="text-center text-[11px] text-muted-foreground">All figures are approximate estimates, not medical or nutrition advice.</p>
     </div>
   );
 }
