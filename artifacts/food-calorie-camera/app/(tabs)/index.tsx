@@ -211,15 +211,12 @@ export default function HomeScreen() {
   };
 
   return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor: colors.background }]}
-      edges={["top", "left", "right"]}
-    >
+    <View style={[styles.safe, { backgroundColor: colors.background }]}>
       <ScrollView
         contentContainerStyle={[
           styles.content,
           {
-            paddingTop: Platform.OS === "web" ? Math.max(67, insets.top) : 12,
+            paddingTop: Platform.OS === "web" ? 67 : insets.top + 12,
             paddingBottom: Platform.OS === "web" ? 122 : 112,
           },
         ]}
@@ -471,7 +468,7 @@ export default function HomeScreen() {
             {selectedPhoto ? (
               <Image
                 source={{ uri: selectedPhoto.uri }}
-                style={styles.photoPreview}
+                style={[styles.photoPreview, { backgroundColor: colors.border }]}
                 resizeMode="cover"
                 accessibilityLabel="Selected meal photo"
               />
@@ -643,7 +640,7 @@ export default function HomeScreen() {
           ) : null}
         </SafeAreaView>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -808,7 +805,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   analysisContent: { paddingHorizontal: 22, paddingBottom: 18, gap: 14 },
-  photoPreview: { width: "100%", height: 205, borderRadius: 23, backgroundColor: "#DADCCF" },
+  photoPreview: { width: "100%", height: 205, borderRadius: 23 },
   workingCard: {
     minHeight: 180,
     borderWidth: 1,

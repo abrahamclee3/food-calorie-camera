@@ -3,13 +3,12 @@ import { useState } from "react";
 import {
   Alert,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MealCard } from "@/components/MealCard";
 import { useMealLog, type MealEntry } from "@/context/MealLogContext";
 import { useColors } from "@/hooks/useColors";
@@ -66,15 +65,12 @@ export default function HistoryScreen() {
   };
 
   return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor: colors.background }]}
-      edges={["top", "left", "right"]}
-    >
+    <View style={[styles.safe, { backgroundColor: colors.background }]}>
       <ScrollView
         contentContainerStyle={[
           styles.content,
           {
-            paddingTop: Platform.OS === "web" ? Math.max(67, insets.top) : 12,
+            paddingTop: Platform.OS === "web" ? 67 : insets.top + 12,
             paddingBottom: Platform.OS === "web" ? 118 : 110,
           },
         ]}
@@ -159,7 +155,7 @@ export default function HistoryScreen() {
           </View>
         ) : null}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
