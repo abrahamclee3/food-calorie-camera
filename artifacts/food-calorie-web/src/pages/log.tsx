@@ -14,7 +14,7 @@ export default function Log() {
           <h1 className="mt-1 font-serif text-5xl font-light tracking-tight">The journal</h1>
           <p className="mt-2 text-sm text-muted-foreground">{meals.length} {meals.length === 1 ? "plate" : "plates"} across {days.length} {days.length === 1 ? "day" : "days"}.</p>
         </div>
-        <CatSticker variant="sleeping" className="h-20 w-20 shrink-0 -mb-1" />
+        {days.length > 0 && <CatSticker variant="sleeping" className="h-20 w-20 shrink-0 -mb-1" />}
       </section>
       {days.length === 0 ? (
         <div className="ruled rise rounded-[2rem] border border-dashed border-border px-6 py-14 text-center" data-testid="empty-log">
