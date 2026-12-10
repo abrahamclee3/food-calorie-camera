@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { ChefHat, Check, Clock, Minus, Plus, RotateCcw, SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { Check, Clock, Minus, Plus, RotateCcw, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { useGenerateRecipe } from "@workspace/api-client-react";
 import { useMeals, kcal } from "@/lib/meals";
 import { readDraft, readStored, writeDraft, writeStored } from "@/lib/recipes";
 import type { StoredRecipe } from "@/lib/recipes";
+import { CatSticker } from "@/components/cat-sticker";
 import { useToast } from "@/hooks/use-toast";
 
 const METHODS = ["Stovetop", "Oven", "Air Fryer", "Microwave", "No-Cook", "Grill", "Instant Pot", "Slow Cooker", "Rice Cooker"];
@@ -87,15 +88,21 @@ export default function Cook() {
 
   return (
     <div className="space-y-8 pt-4">
-      <section className="rise">
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">From the fridge</p>
-        <h1 className="mt-2 font-serif text-5xl font-light leading-[0.95] tracking-tight">What's for<br /><em className="text-primary">supper?</em></h1>
-        <p className="mt-3 max-w-sm text-sm text-muted-foreground">Tell the notebook what you have and how long you've got. It will write you something simple.</p>
+      <section className="rise flex items-end justify-between gap-3">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">From the fridge</p>
+          <h1 className="mt-2 font-serif text-5xl font-light leading-[0.95] tracking-tight">What's for<br /><em className="text-primary">supper?</em></h1>
+          <p className="mt-3 max-w-sm text-sm text-muted-foreground">Tell the notebook what you have and how long you've got. It will write you something simple.</p>
+        </div>
+        <CatSticker variant="chef" className="h-24 w-24 shrink-0 -mr-1" />
       </section>
 
       {gen.isPending && (
         <section className="rise rounded-[2rem] border border-card-border bg-card p-5 plate-shadow space-y-3" data-testid="status-generating">
-          <p className="flex items-center gap-2 font-serif text-lg italic"><span className="breathe h-2 w-2 rounded-full bg-primary" />Thumbing through the cookbook...</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="flex items-center gap-2 font-serif text-lg italic"><span className="breathe h-2 w-2 rounded-full bg-primary" />Thumbing through the cookbook...</p>
+            <CatSticker variant="chef" className="h-12 w-12 shrink-0" />
+          </div>
           <div className="shimmer h-8 w-3/4 rounded-xl" />
           <div className="shimmer h-3 w-full rounded" /><div className="shimmer h-3 w-4/5 rounded" />
           <div className="grid grid-cols-3 gap-2 pt-2"><div className="shimmer h-14 rounded-xl" /><div className="shimmer h-14 rounded-xl" /><div className="shimmer h-14 rounded-xl" /></div>
@@ -182,9 +189,12 @@ export default function Cook() {
           </div>
 
           {r.tip && (
-            <div className="mx-5 mb-5 rounded-2xl bg-secondary/60 p-4">
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-secondary-foreground">Kitchen tip</p>
-              <p className="mt-1 font-serif text-sm italic leading-relaxed" data-testid="text-recipe-tip">{r.tip}</p>
+            <div className="mx-5 mb-5 flex items-center gap-3 rounded-2xl bg-secondary/60 p-4">
+              <div className="min-w-0 flex-1">
+                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-secondary-foreground">Kitchen tip</p>
+                <p className="mt-1 font-serif text-sm italic leading-relaxed" data-testid="text-recipe-tip">{r.tip}</p>
+              </div>
+              <CatSticker variant="peeking" className="h-14 w-14 shrink-0" />
             </div>
           )}
 
@@ -265,7 +275,7 @@ export default function Cook() {
 
           {!stored && items.length === 0 && (
             <div className="ruled rounded-2xl border border-dashed border-border px-6 py-8 text-center" data-testid="empty-cook">
-              <ChefHat className="mx-auto h-6 w-6 text-muted-foreground" />
+              <CatSticker variant="eating" className="mx-auto h-20 w-20" />
               <p className="mt-2 font-serif text-lg italic">Half a lemon counts.</p>
               <p className="mt-1 text-sm text-muted-foreground">Even three odd things can become dinner.</p>
             </div>

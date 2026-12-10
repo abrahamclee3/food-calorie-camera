@@ -9,6 +9,7 @@ import { prepareImage } from "@/lib/image";
 import type { ImgMime } from "@/lib/image";
 import { ConfidenceBadge, FoodList } from "@/components/meal-parts";
 import { MealCard } from "@/components/meal-card";
+import { CatSticker } from "@/components/cat-sticker";
 import { useToast } from "@/hooks/use-toast";
 
 type Prepared = { imageBase64: string; mimeType: ImgMime; previewUrl: string };
@@ -61,6 +62,7 @@ export default function Today() {
         <div className="mt-2 flex items-end gap-3">
           <span className="font-serif text-[5.5rem] leading-[0.85] font-light tracking-tighter tabular-nums" data-testid="text-today-total">{kcal(total)}</span>
           <span className="pb-2 text-sm text-muted-foreground">kcal so far<br /><span className="text-foreground">{todays.length} {todays.length === 1 ? "plate" : "plates"} noted</span></span>
+          <CatSticker variant="eating" className="ml-auto h-20 w-20 shrink-0 -mb-1" />
         </div>
         <div className="mt-4 flex h-2 gap-0.5 overflow-hidden rounded-full bg-muted">
           {todays.slice().reverse().map((m, i) => (
@@ -103,7 +105,10 @@ export default function Today() {
           <div className="p-5">
             {analyze.isPending && (
               <div className="space-y-3" data-testid="status-analyzing">
-                <p className="flex items-center gap-2 font-serif text-lg italic"><span className="breathe h-2 w-2 rounded-full bg-primary" />Looking closely at your plate...</p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="flex items-center gap-2 font-serif text-lg italic"><span className="breathe h-2 w-2 rounded-full bg-primary" />Looking closely at your plate...</p>
+                  <CatSticker variant="peeking" className="h-12 w-12 shrink-0" />
+                </div>
                 <div className="shimmer h-14 w-40 rounded-xl" />
                 <div className="shimmer h-3 w-full rounded" /><div className="shimmer h-3 w-4/5 rounded" /><div className="shimmer h-3 w-3/5 rounded" />
               </div>
@@ -158,7 +163,8 @@ export default function Today() {
           <Link href="/log" data-testid="link-full-log" className="flex items-center gap-1 text-xs font-medium text-primary">Whole journal<ArrowRight className="h-3.5 w-3.5" /></Link>
         </div>
         {todays.length === 0 ? (
-          <div className="ruled rounded-2xl border border-dashed border-border px-6 py-10 text-center" data-testid="empty-today">
+          <div className="ruled rounded-2xl border border-dashed border-border px-6 py-8 text-center" data-testid="empty-today">
+            <CatSticker variant="sleeping" className="mx-auto mb-2 h-24 w-24" />
             <p className="font-serif text-lg italic">A blank page, still warm.</p>
             <p className="mt-1 text-sm text-muted-foreground">Your first plate of the day will be written here.</p>
           </div>

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { Camera, ChefHat, NotebookPen } from "lucide-react";
 import { InstallPrompt } from "./install-prompt";
+import { CatSticker } from "./cat-sticker";
 
 export function Shell({ children }: { children: ReactNode }) {
   const [loc] = useLocation();
@@ -14,6 +15,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <p className="font-serif text-lg font-semibold tracking-tight">Calorie Camera</p>
           <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">a kitchen notebook</p>
         </div>
+        <CatSticker variant="peeking" className="ml-auto h-12 w-12 translate-y-1 transition-transform duration-300" />
       </header>
       <main className="mx-auto max-w-xl px-5 pb-36">{children}</main>
       <InstallPrompt />
