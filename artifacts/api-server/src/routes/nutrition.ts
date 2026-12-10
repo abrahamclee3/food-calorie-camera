@@ -1,11 +1,12 @@
+import { Type } from "@google/genai";
 import { AnalyzeNutritionBody, AnalyzeNutritionResponse } from "@workspace/api-zod";
 import { ai } from "@workspace/integrations-gemini-ai";
 import { Router, type IRouter } from "express";
 
 const router: IRouter = Router();
 const requestWindowMs = 60_000;
-const maxAnalysesPerWindow = 8;
-const maxImageBytes = 5_000_000;
+const maxAnalysesPerWindow = 12;
+const maxImageBytes = 10_000_000;
 const requestsByIp = new Map<string, number[]>();
 
 function allowAnalysis(ip: string, now: number): boolean {
@@ -19,6 +20,54 @@ function allowAnalysis(ip: string, now: number): boolean {
   recent.push(now);
   requestsByIp.set(ip, recent);
   return true;
+}
+
+const nutritionResponseSchema = {
+  type: Type.OBJECT,
+  properties: {
+    mealName: { type: Type.STRING },
+    calories: { type: Type.INTEGER },
+    calorieRange: {
+      type: Type.OBJECT,
+      properties: {
+        low: { type: Type.INTEGER },
+        high: { type: Type.INTEGER },
+      },
+      required: ["low", "high"],
+    },
+    confidence: {
+      type: Type.STRING,
+      enum: ["low", "medium", "high"],
+    },
+    portion: { type: Type.STRING },
+    foods: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          name: { type: Type.STRING },
+          calories: { type: Type.INTEGER },
+        },
+        required: ["name", "calories"],
+      },
+    },
+    note: { type: Type.STRING },
+  },
+  required: [
+    "mealName",
+    "calories",
+    "calorieRange",
+    "confidence",
+    "portion",
+    "foods",
+    "note",
+  ],
+};
+
+function clampInt(value: unknown, min: number, max: number): number {
+  const num = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(num)) return min;
+  return Math.min(max, Math.max(min, Math.round(num)));
 }
 
 router.post("/nutrition/analyze", async (req, res) => {
@@ -35,7 +84,8 @@ router.post("/nutrition/analyze", async (req, res) => {
   }
 
   const { imageBase64, mimeType } = request.data;
-  const imageBytes = Math.floor((imageBase64.length * 3) / 4);
+  const cleanedBase64 = imageBase64.replace(/^data:[^;]+;base64,/, "");
+  const imageBytes = Math.floor((cleanedBase64.length * 3) / 4);
   if (imageBytes > maxImageBytes) {
     res.status(413).json({ error: "This photo is too large. Choose a smaller image." });
     return;
@@ -54,15 +104,16 @@ router.post("/nutrition/analyze", async (req, res) => {
                 "Return JSON with mealName, calories, calorieRange { low, high }, confidence (low, medium, or high), portion, foods (each with name and calories), and note.",
                 "Use a realistic range, not false precision. Account only for visible food and state uncertainty about hidden oils, sauces, or ingredients.",
                 "Do not give medical, diet, or weight-loss advice. If the image is unclear, say so and use low confidence.",
-                "The calorie value should be inside the low/high range. Food item calories should approximately add up to the total.",
+                "The calorie value must be inside the low/high range. Food item calories should approximately add up to the total.",
               ].join(" "),
             },
-            { inlineData: { mimeType, data: imageBase64 } },
+            { inlineData: { mimeType, data: cleanedBase64 } },
           ],
         },
       ],
       config: {
         responseMimeType: "application/json",
+        responseSchema: nutritionResponseSchema,
         temperature: 0.2,
       },
     });
@@ -71,13 +122,44 @@ router.post("/nutrition/analyze", async (req, res) => {
       throw new Error("Gemini returned an empty analysis.");
     }
 
-    const response = AnalyzeNutritionResponse.parse(JSON.parse(result.text));
-    if (
-      response.calorieRange.low > response.calories ||
-      response.calories > response.calorieRange.high
-    ) {
-      throw new Error("Gemini returned an inconsistent calorie range.");
-    }
+    const rawText = result.text
+      .trim()
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/, "");
+    const raw = JSON.parse(rawText) as Record<string, unknown>;
+
+    const calories = clampInt(raw.calories, 0, 5000);
+    const rawRange = (raw.calorieRange ?? {}) as Record<string, unknown>;
+    const low = Math.min(calories, clampInt(rawRange.low ?? calories, 0, 5000));
+    const high = Math.max(calories, clampInt(rawRange.high ?? calories, 0, 5000));
+
+    const foods = Array.isArray(raw.foods)
+      ? raw.foods.map((item) => {
+          const entry = (item ?? {}) as Record<string, unknown>;
+          return {
+            name: typeof entry.name === "string" && entry.name.trim() ? entry.name.trim() : "Visible item",
+            calories: clampInt(entry.calories, 0, 5000),
+          };
+        })
+      : [];
+
+    const normalized = {
+      mealName: typeof raw.mealName === "string" && raw.mealName.trim() ? raw.mealName.trim() : "Meal estimate",
+      calories,
+      calorieRange: { low, high },
+      confidence:
+        raw.confidence === "low" || raw.confidence === "medium" || raw.confidence === "high"
+          ? raw.confidence
+          : "low",
+      portion: typeof raw.portion === "string" && raw.portion.trim() ? raw.portion.trim() : "Single serving",
+      foods,
+      note:
+        typeof raw.note === "string" && raw.note.trim()
+          ? raw.note.trim()
+          : "Approximate estimate based on visible food only.",
+    };
+
+    const response = AnalyzeNutritionResponse.parse(normalized);
     res.json(response);
   } catch (error) {
     req.log.error({ err: error }, "Food photo analysis failed");

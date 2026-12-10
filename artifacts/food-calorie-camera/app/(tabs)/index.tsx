@@ -53,6 +53,42 @@ function isSupportedMimeType(
   return ["image/jpeg", "image/png", "image/webp"].includes(mimeType);
 }
 
+async function compressWebImage(
+  uri: string,
+  fallbackBase64: string,
+  fallbackMimeType: SelectedPhoto["mimeType"],
+): Promise<{ base64: string; mimeType: SelectedPhoto["mimeType"] }> {
+  if (Platform.OS !== "web" || typeof document === "undefined") {
+    return { base64: fallbackBase64, mimeType: fallbackMimeType };
+  }
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new globalThis.Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("Failed to load image"));
+      el.src = uri;
+    });
+    const maxDim = 1280;
+    const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+    const width = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+    const height = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return { base64: fallbackBase64, mimeType: fallbackMimeType };
+    ctx.drawImage(img, 0, 0, width, height);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+    const compressed = dataUrl.split(",")[1];
+    if (compressed) {
+      return { base64: compressed, mimeType: "image/jpeg" };
+    }
+  } catch {
+    // Fall back to original bytes
+  }
+  return { base64: fallbackBase64, mimeType: fallbackMimeType };
+}
+
 export default function HomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -106,15 +142,15 @@ export default function HomeScreen() {
     }
   };
 
-  const handlePickedImage = (result: ImagePicker.ImagePickerResult) => {
+  const handlePickedImage = async (result: ImagePicker.ImagePickerResult) => {
     if (result.canceled) return;
     const asset = result.assets[0];
     if (!asset?.base64) {
       Alert.alert("Photo unavailable", "Please choose or take another photo.");
       return;
     }
-    const mimeType = asset.mimeType ?? "image/jpeg";
-    if (!isSupportedMimeType(mimeType)) {
+    const rawMimeType = asset.mimeType ?? "image/jpeg";
+    if (!isSupportedMimeType(rawMimeType)) {
       Alert.alert(
         "Unsupported photo",
         "Please choose a JPEG, PNG, or WebP image.",
@@ -122,10 +158,11 @@ export default function HomeScreen() {
       return;
     }
 
+    const prepared = await compressWebImage(asset.uri, asset.base64, rawMimeType);
     const photo: SelectedPhoto = {
       uri: asset.uri,
-      base64: asset.base64,
-      mimeType,
+      base64: prepared.base64,
+      mimeType: prepared.mimeType,
     };
     setSelectedPhoto(photo);
     setAnalysis(null);
@@ -159,7 +196,7 @@ export default function HomeScreen() {
     }
     try {
       const result = await ImagePicker.launchCameraAsync(pickerOptions);
-      handlePickedImage(result);
+      await handlePickedImage(result);
     } catch {
       Alert.alert("Camera unavailable", "Try choosing a photo from your library.");
     }
@@ -191,7 +228,7 @@ export default function HomeScreen() {
     }
     try {
       const result = await ImagePicker.launchImageLibraryAsync(pickerOptions);
-      handlePickedImage(result);
+      await handlePickedImage(result);
     } catch {
       Alert.alert("Photo library unavailable", "Please try again.");
     }
