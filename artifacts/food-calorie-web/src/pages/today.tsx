@@ -27,6 +27,7 @@ export default function Today() {
   const [manualKcal, setManualKcal] = useState("");
   const [submittedText, setSubmittedText] = useState<string | null>(null);
   const [result, setResult] = useState<MealAnalysis | null>(null);
+  const [adjustedKcal, setAdjustedKcal] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const todayGroup = groupByDay(meals).find(g => g.label === "Today");
@@ -35,20 +36,22 @@ export default function Today() {
   const isPending = analyze.isPending || analyzeText.isPending;
 
   async function run(p: Prepared) {
-    setError(null); setResult(null); setSubmittedText(null);
+    setError(null); setResult(null); setAdjustedKcal(""); setSubmittedText(null);
     try {
       const r = await analyze.mutateAsync({ data: { imageBase64: p.imageBase64, mimeType: p.mimeType } });
       setResult(r);
+      setAdjustedKcal(String(r.calories));
     } catch (e) {
       const msg = (e as { message?: string })?.message;
       setError(msg && msg.length < 160 ? msg : "We couldn't read that plate just now.");
     }
   }
   async function runText(description: string) {
-    setError(null); setResult(null); setImg(null); setSubmittedText(description); setWriting(false);
+    setError(null); setResult(null); setAdjustedKcal(""); setImg(null); setSubmittedText(description); setWriting(false);
     try {
       const r = await analyzeText.mutateAsync({ data: { description } });
       setResult(r);
+      setAdjustedKcal(String(r.calories));
     } catch (e) {
       const msg = (e as { message?: string })?.message;
       setError(msg && msg.length < 160 ? msg : "We couldn't estimate that meal just now.");
@@ -89,13 +92,36 @@ export default function Today() {
   }
   function reset() {
     setImg(null); setWriting(false); setNoteText(""); setManualKcal("");
-    setSubmittedText(null); setResult(null); setError(null);
+    setSubmittedText(null); setResult(null); setAdjustedKcal(""); setError(null);
     analyze.reset(); analyzeText.reset();
+  }
+  function clampKcal(n: number) {
+    return Math.min(5000, Math.max(0, Math.round(n)));
+  }
+  const effectiveKcal = result
+    ? adjustedKcal.trim() !== "" && Number.isFinite(Number(adjustedKcal))
+      ? clampKcal(Number(adjustedKcal))
+      : result.calories
+    : 0;
+  const isCalorieAdjusted = Boolean(result && effectiveKcal !== result.calories);
+
+  function nudgeCalories(delta: number) {
+    if (!result) return;
+    setAdjustedKcal(String(clampKcal(effectiveKcal + delta)));
   }
   function save() {
     if (!result) return;
-    addMeal(result);
-    toast({ title: "Written in today's page", description: result.mealName + " - " + kcal(result.calories) + " kcal" });
+    const entry: MealAnalysis = isCalorieAdjusted
+      ? {
+          ...result,
+          calories: effectiveKcal,
+          note: result.note
+            ? `${result.note} (Adjusted from ${kcal(result.calories)} kcal estimate.)`
+            : `Adjusted from ${kcal(result.calories)} kcal estimate.`,
+        }
+      : result;
+    addMeal(entry);
+    toast({ title: "Written in today's page", description: entry.mealName + " - " + kcal(entry.calories) + " kcal" });
     reset();
   }
 
@@ -257,18 +283,64 @@ export default function Today() {
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground" data-testid="text-portion">{result.portion}</p>
                 </div>
-                <div className="flex items-end gap-4 rounded-2xl bg-muted/60 p-4">
-                  <div>
-                    <span className="font-serif text-6xl font-light leading-none tabular-nums" data-testid="text-result-calories">{kcal(result.calories)}</span>
-                    <span className="ml-1 font-mono text-xs text-muted-foreground">kcal</span>
+                <div className="space-y-3 rounded-2xl bg-muted/60 p-4">
+                  <div className="flex items-end gap-3">
+                    <div className="flex items-baseline gap-1.5">
+                      <label htmlFor="adjust-kcal" className="sr-only">Exact calories</label>
+                      <input
+                        id="adjust-kcal"
+                        data-testid="input-adjust-calories"
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={5000}
+                        value={adjustedKcal}
+                        onChange={e => setAdjustedKcal(e.target.value)}
+                        onBlur={() => setAdjustedKcal(String(effectiveKcal))}
+                        aria-label="Adjust exact calories"
+                        className="w-32 border-b-2 border-dashed border-foreground/30 bg-transparent font-serif text-5xl font-light leading-none tabular-nums outline-none transition-colors focus:border-primary"
+                      />
+                      <span className="font-mono text-xs text-muted-foreground">kcal</span>
+                    </div>
+                    <div className="ml-auto text-right font-mono text-[11px] text-muted-foreground" data-testid="text-range">
+                      {isCalorieAdjusted ? (
+                        <>adjusted from<br /><span className="text-sm text-foreground">{kcal(result.calories)} kcal</span></>
+                      ) : (
+                        <>likely between<br /><span className="text-sm text-foreground">{kcal(result.calorieRange.low)} - {kcal(result.calorieRange.high)}</span></>
+                      )}
+                    </div>
                   </div>
-                  <div className="ml-auto text-right font-mono text-[11px] text-muted-foreground" data-testid="text-range">
-                    likely between<br /><span className="text-sm text-foreground">{kcal(result.calorieRange.low)} - {kcal(result.calorieRange.high)}</span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {[-50, -25, 25, 50].map(delta => (
+                      <button
+                        key={delta}
+                        type="button"
+                        data-testid={`button-nudge-${delta > 0 ? "plus" : "minus"}-${Math.abs(delta)}`}
+                        onClick={() => nudgeCalories(delta)}
+                        className="rounded-full border border-border bg-card px-2.5 py-1 font-mono text-[11px] text-foreground transition-transform active:scale-95"
+                      >
+                        {delta > 0 ? `+${delta}` : delta}
+                      </button>
+                    ))}
+                    <span className="ml-auto font-mono text-[10px] text-muted-foreground">
+                      {isCalorieAdjusted ? (
+                        <button
+                          type="button"
+                          data-testid="button-reset-calories"
+                          onClick={() => setAdjustedKcal(String(result.calories))}
+                          className="text-primary underline underline-offset-2"
+                        >
+                          Reset estimate
+                        </button>
+                      ) : (
+                        "tap number to edit"
+                      )}
+                    </span>
                   </div>
                 </div>
                 <div>
                   <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{submittedText ? "In this meal" : "On the plate"}</p>
-                  <FoodList foods={result.foods} total={result.calories} />
+                  <FoodList foods={result.foods} total={effectiveKcal} />
                 </div>
                 {result.note && <p className="border-l-2 border-accent pl-3 font-serif text-sm italic text-muted-foreground" data-testid="text-note">{result.note}</p>}
                 <div className="flex gap-2">
