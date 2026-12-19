@@ -71,7 +71,7 @@ export function useMeals() {
   const updateMeal = useCallback(
     (
       id: string,
-      patch: Partial<Pick<MealEntry, "mealName" | "calories" | "portion" | "note">>,
+      patch: Partial<Pick<MealEntry, "mealName" | "calories" | "portion" | "note" | "createdAt">>,
     ) => {
       const next = readMeals().map((m) => {
         if (m.id !== id) return m;
@@ -79,6 +79,10 @@ export function useMeals() {
           typeof patch.calories === "number" && Number.isFinite(patch.calories)
             ? Math.min(5000, Math.max(0, Math.round(patch.calories)))
             : m.calories;
+        const createdAt =
+          typeof patch.createdAt === "string" && !Number.isNaN(new Date(patch.createdAt).getTime())
+            ? new Date(patch.createdAt).toISOString()
+            : m.createdAt;
         return {
           ...m,
           mealName:
@@ -88,6 +92,7 @@ export function useMeals() {
           calories,
           portion: typeof patch.portion === "string" ? patch.portion.trim() || m.portion : m.portion,
           note: typeof patch.note === "string" ? patch.note.trim() : m.note,
+          createdAt,
         };
       });
       write(next);

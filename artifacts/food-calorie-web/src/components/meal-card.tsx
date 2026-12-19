@@ -16,8 +16,14 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export type MealEditPatch = Partial<
-  Pick<MealEntry, "mealName" | "calories" | "portion" | "note">
+  Pick<MealEntry, "mealName" | "calories" | "portion" | "note" | "createdAt">
 >;
+
+function toLocalDateTimeValue(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return format(d, "yyyy-MM-dd'T'HH:mm");
+}
 
 export function MealCard({
   meal,
@@ -37,12 +43,14 @@ export function MealCard({
   const [calories, setCalories] = useState(String(meal.calories));
   const [portion, setPortion] = useState(meal.portion);
   const [note, setNote] = useState(meal.note);
+  const [when, setWhen] = useState(() => toLocalDateTimeValue(meal.createdAt));
 
   function startEdit() {
     setName(meal.mealName);
     setCalories(String(meal.calories));
     setPortion(meal.portion);
     setNote(meal.note);
+    setWhen(toLocalDateTimeValue(meal.createdAt));
     setEditing(true);
   }
 
@@ -58,11 +66,16 @@ export function MealCard({
     const parsedCal = calories.trim() !== "" && Number.isFinite(Number(calories))
       ? Math.min(5000, Math.max(0, Math.round(Number(calories))))
       : meal.calories;
+    const parsedDate = when ? new Date(when) : null;
+    const createdAt = parsedDate && !Number.isNaN(parsedDate.getTime())
+      ? parsedDate.toISOString()
+      : meal.createdAt;
     onEdit(meal.id, {
       mealName: name.trim() || meal.mealName,
       calories: parsedCal,
       portion: portion.trim() || meal.portion,
       note: note.trim(),
+      createdAt,
     });
     setEditing(false);
   }
@@ -134,6 +147,16 @@ export function MealCard({
                       ))}
                     </div>
                   </div>
+                </div>
+                <div>
+                  <label className="mb-1 block font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Date & time</label>
+                  <input
+                    data-testid="input-edit-time"
+                    type="datetime-local"
+                    value={when}
+                    onChange={e => setWhen(e.target.value)}
+                    className="w-full rounded-xl border border-border bg-background/70 px-3 py-2 font-mono text-sm outline-none focus:border-primary"
+                  />
                 </div>
                 <div>
                   <label className="mb-1 block font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Portion</label>
