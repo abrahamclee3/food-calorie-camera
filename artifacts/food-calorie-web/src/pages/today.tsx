@@ -15,7 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 type Prepared = { imageBase64: string; mimeType: ImgMime; previewUrl: string };
 
 export default function Today() {
-  const { meals, addMeal, removeMeal } = useMeals();
+  const { meals, addMeal, removeMeal, updateMeal } = useMeals();
   const { toast } = useToast();
   const analyze = useAnalyzeNutrition();
   const analyzeText = useAnalyzeNutritionText();
@@ -366,7 +366,19 @@ export default function Today() {
             <p className="mt-1 text-sm text-muted-foreground">Your first plate of the day will be written here.</p>
           </div>
         ) : (
-          <div className="space-y-3">{todays.slice(0, 5).map(m => <MealCard key={m.id} meal={m} onDelete={removeMeal} />)}</div>
+          <div className="space-y-3">
+            {todays.slice(0, 5).map(m => (
+              <MealCard
+                key={m.id}
+                meal={m}
+                onDelete={removeMeal}
+                onEdit={(id, patch) => {
+                  updateMeal(id, patch);
+                  toast({ title: "Entry updated", description: `${patch.mealName ?? m.mealName} - ${kcal(patch.calories ?? m.calories)} kcal` });
+                }}
+              />
+            ))}
+          </div>
         )}
       </section>
     </div>
