@@ -8,7 +8,7 @@ import { CatSticker } from "@/components/cat-sticker";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Log() {
-  const { meals, removeMeal } = useMeals();
+  const { meals, removeMeal, updateMeal } = useMeals();
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const days = groupByDay(meals);
@@ -93,7 +93,19 @@ export default function Log() {
             <h2 className="font-serif text-xl">{d.label}</h2>
             <p className="font-mono text-xs"><span className="text-base text-primary tabular-nums" data-testid={"text-day-total-" + d.key}>{kcal(d.total)}</span> kcal</p>
           </div>
-          <div className="space-y-3">{d.items.map(m => <MealCard key={m.id} meal={m} onDelete={removeMeal} />)}</div>
+          <div className="space-y-3">
+            {d.items.map(m => (
+              <MealCard
+                key={m.id}
+                meal={m}
+                onDelete={removeMeal}
+                onEdit={(id, patch) => {
+                  updateMeal(id, patch);
+                  toast({ title: "Entry updated", description: `${patch.mealName ?? m.mealName} - ${kcal(patch.calories ?? m.calories)} kcal` });
+                }}
+              />
+            ))}
+          </div>
         </section>
       ))}
       <p className="text-center text-[11px] text-muted-foreground">All figures are approximate estimates, not medical or nutrition advice.</p>

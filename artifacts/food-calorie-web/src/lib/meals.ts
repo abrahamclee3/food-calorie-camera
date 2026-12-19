@@ -68,8 +68,34 @@ export function useMeals() {
     return entry;
   }, []);
   const removeMeal = useCallback((id: string) => write(readMeals().filter((m) => m.id !== id)), []);
+  const updateMeal = useCallback(
+    (
+      id: string,
+      patch: Partial<Pick<MealEntry, "mealName" | "calories" | "portion" | "note">>,
+    ) => {
+      const next = readMeals().map((m) => {
+        if (m.id !== id) return m;
+        const calories =
+          typeof patch.calories === "number" && Number.isFinite(patch.calories)
+            ? Math.min(5000, Math.max(0, Math.round(patch.calories)))
+            : m.calories;
+        return {
+          ...m,
+          mealName:
+            typeof patch.mealName === "string" && patch.mealName.trim()
+              ? patch.mealName.trim()
+              : m.mealName,
+          calories,
+          portion: typeof patch.portion === "string" ? patch.portion.trim() || m.portion : m.portion,
+          note: typeof patch.note === "string" ? patch.note.trim() : m.note,
+        };
+      });
+      write(next);
+    },
+    [],
+  );
   const sorted = [...meals].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return { meals: sorted, addMeal, removeMeal };
+  return { meals: sorted, addMeal, removeMeal, updateMeal };
 }
 
 export function dayKey(iso: string) { return format(new Date(iso), "yyyy-MM-dd"); }
